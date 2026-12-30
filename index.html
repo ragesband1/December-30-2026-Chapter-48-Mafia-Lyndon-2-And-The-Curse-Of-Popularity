@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chapter 48: Mafia Lyndon 2 And The Curse Of Popularity</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #f5c451;
+      --gold-dim: #b5892a;
+      --crimson: #e11d48;
+      --dark-bg: rgba(12, 10, 18, 0.92);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #09080f; color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-title { font-family: 'Cinzel', serif; }
+    #game-canvas {
+      display: block; width: 100vw; height: 100vh;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(18, 15, 26, 0.92), rgba(10, 8, 16, 0.95));
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #f5c451 0%, #c89122 100%);
+      color: #140f06;
+      font-weight: 700;
+      border: 1px solid #ffe08a;
+      box-shadow: 0 4px 14px rgba(245, 196, 81, 0.35);
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn-gold:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-gold:active { transform: translateY(1px); }
+    .btn-dark {
+      background: rgba(28, 24, 38, 0.92);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      color: #f3f4f6;
+      transition: all 0.12s;
+    }
+    .btn-dark:hover { border-color: #f5c451; background: rgba(48, 38, 62, 0.95); }
+    .curse-pulse {
+      animation: curseGlow 0.9s infinite alternate;
+    }
+    @keyframes curseGlow {
+      from { box-shadow: inset 0 0 25px rgba(225, 29, 72, 0.15); }
+      to { box-shadow: inset 0 0 90px rgba(225, 29, 72, 0.65); }
+    }
+    .dmg-float {
+      position: fixed; pointer-events: none; font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+      transform: translate(-50%, -50%);
+      transition: opacity 0.2s;
+      z-index: 40;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15,12,24,0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(245,196,81,0.5); border-radius: 99px; }
+  </style>
+</head>
+<body class="relative overflow-hidden">
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Curse of Popularity Red Vignette Overlay -->
+  <div id="curse-overlay" class="pointer-events-none fixed inset-0 z-10 hidden curse-pulse"></div>
+
+  <!-- Floating Damage / Status Numbers Container -->
+  <div id="floating-text-layer" class="pointer-events-none fixed inset-0 z-30 overflow-hidden"></div>
+
+  <!-- ==================== TITLE SCREEN ==================== -->
+  <div id="title-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_rgba(68,18,32,0.82),_rgba(9,8,15,0.97))]">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full p-5 sm:p-8 flex flex-col items-center text-center max-h-[95vh] overflow-y-auto">
+      <div class="text-xs sm:text-sm tracking-[0.25em] uppercase text-amber-400 font-semibold mb-1">April 7, 2017 • Chapter 48</div>
+      <h1 class="font-title text-2xl sm:text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-rose-500 drop-shadow mb-1">
+        Mafia Lyndon 2<br class="hidden sm:inline" /> And The Curse Of Popularity
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300 mb-5">By: <span class="text-amber-300 font-semibold">James Lyndon Arthur</span> • 3D Action RPG</p>
+
+      <!-- Class Selection -->
+      <div class="w-full mb-5">
+        <div class="text-xs uppercase tracking-widest text-amber-300/90 font-semibold mb-3">Choose Your Class</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left" id="class-cards">
+          <button type="button" data-class="strategist" class="class-card glass-panel rounded-2xl p-4 border-2 border-amber-400 bg-amber-500/10 cursor-pointer transition hover:scale-[1.02]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-title font-bold text-amber-300 text-sm sm:text-base">Mafia Suit Strategist</span>
+              <span class="text-lg">🎩</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-2">Balanced HP, high Patience & Crit. Mafia Hat ranged wave + cane strike.</p>
+            <div class="text-[11px] text-amber-200/90 font-mono">HP: 140 • ATK: 22 • DEF: 12</div>
+          </button>
+
+          <button type="button" data-class="monk" class="class-card glass-panel rounded-2xl p-4 border border-amber-400/30 cursor-pointer transition hover:scale-[1.02]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-title font-bold text-emerald-300 text-sm sm:text-base">Humility Monk</span>
+              <span class="text-lg">🧘</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-2">High HP & Defense, strong Humility Heal aura, fast melee combo.</p>
+            <div class="text-[11px] text-emerald-200/90 font-mono">HP: 185 • ATK: 18 • DEF: 18</div>
+          </button>
+
+          <button type="button" data-class="tactician" class="class-card glass-panel rounded-2xl p-4 border border-amber-400/30 cursor-pointer transition hover:scale-[1.02]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-title font-bold text-rose-300 text-sm sm:text-base">Broadcast Tactician</span>
+              <span class="text-lg">🎙️</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-2">High Energy/Popularity, fast speed, long-range Mic Shockwave.</p>
+            <div class="text-[11px] text-rose-200/90 font-mono">HP: 120 • ATK: 26 • DEF: 9</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+        <button id="btn-start-game" class="btn-gold px-8 py-3 rounded-xl text-sm sm:text-base tracking-wide cursor-pointer">
+          PLAY GAME
+        </button>
+        <button id="btn-title-codex" class="btn-dark px-5 py-3 rounded-xl text-sm font-semibold cursor-pointer">
+          📜 Story Codex (Full Story)
+        </button>
+        <button id="btn-title-voice-test" class="btn-dark px-5 py-3 rounded-xl text-sm font-semibold cursor-pointer">
+          🔊 Test AI Voices
+        </button>
+      </div>
+      <div class="mt-4 text-[11px] text-slate-400">
+        Controls: WASD / Arrows Move • Space Jump • Left Click / F Attack • 1/2/3 Skills • Shift Dash • V Camera • H Toggle Hat • E Talk • I/K/J/L Menus
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hud" class="hidden pointer-events-none fixed inset-0 z-20 p-2 sm:p-4 flex flex-col justify-between">
+    <!-- Top Row -->
+    <div class="flex items-start justify-between gap-2">
+      <!-- Top-Left Player Vitals -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3 w-[235px] sm:w-[290px] pointer-events-auto">
+        <div class="flex items-center gap-2.5 mb-2">
+          <div id="hud-portrait" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-500/30 to-rose-700/40 border border-amber-400/60 flex items-center justify-center text-xl shadow">🎩</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-title font-bold text-amber-300 text-xs sm:text-sm truncate" id="hud-name">Mafia Lyndon</span>
+              <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40" id="hud-level">LVL 1</span>
+            </div>
+            <div class="text-[10px] text-slate-300 truncate" id="hud-class-label">Mafia Suit Strategist • <span id="hud-hat-status" class="text-amber-300">Hat ON</span></div>
+          </div>
+        </div>
+
+        <!-- HP Bar -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+            <span class="text-rose-300">HP</span>
+            <span id="hud-hp-text" class="text-slate-200">140 / 140</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-slate-700">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width:100%"></div>
+          </div>
+        </div>
+
+        <!-- Energy / Patience Bar -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+            <span class="text-emerald-300">PATIENCE (Energy)</span>
+            <span id="hud-en-text" class="text-slate-200">100 / 100</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700">
+            <div id="hud-en-bar" class="h-full bg-gradient-to-r from-emerald-600 to-teal-300 transition-all duration-150" style="width:100%"></div>
+          </div>
+        </div>
+
+        <!-- Popularity Curse Meter -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+            <span class="text-amber-300">POPULARITY (Curse @100%)</span>
+            <span id="hud-pop-text" class="text-amber-200">15%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700">
+            <div id="hud-pop-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-600 transition-all duration-150" style="width:15%"></div>
+          </div>
+        </div>
+
+        <!-- XP & Tokens -->
+        <div class="flex items-center justify-between text-[10px] text-slate-300 pt-0.5 border-t border-slate-700/60">
+          <span>XP: <strong id="hud-xp" class="text-sky-300">0/100</strong></span>
+          <span>Fame: <strong id="hud-tokens" class="text-amber-300">25</strong></span>
+          <span>SP: <strong id="hud-sp" class="text-emerald-300">1</strong></span>
+        </div>
+      </div>
+
+      <!-- Center Boss Bar & Active Quest Tracker -->
+      <div class="hidden md:flex flex-col items-center gap-2 flex-1 max-w-md px-2">
+        <div id="boss-hud" class="hidden glass-panel rounded-2xl px-4 py-2 w-full border-rose-500/70">
+          <div class="flex justify-between items-center text-xs font-title font-bold text-rose-300 mb-1">
+            <span>☠ GOD POPULARKO</span>
+            <span id="boss-hp-text">500 / 500</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-950 overflow-hidden border border-rose-500/60">
+            <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-800 via-red-500 to-amber-400 transition-all duration-150" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div id="quest-tracker" class="glass-panel rounded-xl px-3.5 py-2 text-center">
+          <div class="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">Active Quest</div>
+          <div id="quest-tracker-text" class="text-xs text-slate-100 font-medium">Talk to The 10-Year Sponsor (E)</div>
+        </div>
+      </div>
+
+      <!-- Top-Right Mini-Map & Quick Buttons -->
+      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-1.5 relative">
+          <canvas id="minimap" width="136" height="136" class="rounded-xl block bg-slate-950 w-[104px] h-[104px] sm:w-[136px] sm:h-[136px]"></canvas>
+          <div class="absolute bottom-2 left-2.5 text-[9px] font-mono text-amber-300/90 pointer-events-none" id="hud-coords">0, 0</div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-1.5 max-w-[160px] sm:max-w-none">
+          <button onclick="openModal('inventory')" class="btn-dark px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold cursor-pointer" title="Inventory (I)">🎒 I</button>
+          <button onclick="openModal('skills')" class="btn-dark px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold cursor-pointer" title="Skill Tree (K)">🌳 K</button>
+          <button onclick="openModal('quests')" class="btn-dark px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold cursor-pointer" title="Quests (J)">📋 J</button>
+          <button onclick="openModal('codex')" class="btn-dark px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold cursor-pointer" title="Story Codex (L)">📜 L</button>
+          <button onclick="openModal('audio')" class="btn-dark px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold cursor-pointer" title="Audio & AI Voice">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interact Prompt -->
+    <div class="flex justify-center">
+      <div id="interact-prompt" class="hidden pointer-events-auto glass-panel rounded-full px-5 py-2 text-xs sm:text-sm font-semibold text-amber-200 border-amber-400 cursor-pointer" onclick="tryInteract()">
+        Press <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold mx-1">E</span> to interact
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="flex flex-col items-center gap-2 pointer-events-auto">
+      <div id="status-banner" class="hidden glass-panel rounded-full px-4 py-1 text-xs font-semibold text-amber-300"></div>
+      <div class="glass-panel rounded-2xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full">
+        <button onclick="performAttack()" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[54px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">⚔️</span><span>ATK [F]</span>
+        </button>
+        <button onclick="useSkill(1)" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[58px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">🧘</span><span>Humil [1]</span>
+        </button>
+        <button onclick="useSkill(2)" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[58px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">🌊</span><span>Wave [2]</span>
+        </button>
+        <button onclick="useSkill(3)" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[58px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">✨</span><span>Calm [3]</span>
+        </button>
+        <button onclick="performDash()" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[54px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">💨</span><span>Dash</span>
+        </button>
+        <button onclick="toggleMafiaHat()" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[54px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">🎩</span><span>Hat [H]</span>
+        </button>
+        <button onclick="toggleCameraView()" class="btn-dark px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col items-center min-w-[54px] cursor-pointer">
+          <span class="text-base leading-none mb-0.5">🎥</span><span id="cam-label">3rd [V]</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Generic Modal Backdrop -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="modal-content" class="glass-panel rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-amber-400/30">
+        <h2 id="modal-title" class="font-title text-lg sm:text-xl font-bold text-amber-300">Modal</h2>
+        <button onclick="closeModal()" class="btn-dark w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <!-- Body -->
+      <div id="modal-body" class="p-4 sm:p-6 overflow-y-auto text-sm text-slate-200 leading-relaxed flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Dialogue Modal -->
+  <div id="dialogue-modal" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl">
+    <div class="glass-panel rounded-2xl p-4 sm:p-5 border-amber-400/70">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span id="dlg-icon" class="text-2xl">👤</span>
+          <div>
+            <div id="dlg-name" class="font-title font-bold text-amber-300 text-sm sm:text-base">NPC</div>
+            <div id="dlg-role" class="text-[11px] text-slate-400">Role</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="speakDialogue()" class="btn-dark px-2.5 py-1 rounded-lg text-xs cursor-pointer">🔊 Voice</button>
+          <button onclick="closeDialogue()" class="btn-gold px-3 py-1 rounded-lg text-xs cursor-pointer">Close</button>
+        </div>
+      </div>
+      <p id="dlg-text" class="text-xs sm:text-sm text-slate-100 leading-relaxed mb-3"></p>
+      <div id="dlg-actions" class="flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Overlay -->
+  <div id="end-screen" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-8 max-w-md w-full text-center">
+      <div id="end-emoji" class="text-5xl mb-3">🏆</div>
+      <h2 id="end-title" class="font-title text-2xl sm:text-3xl font-extrabold text-amber-300 mb-2">Victory!</h2>
+      <p id="end-desc" class="text-sm text-slate-200 mb-6"></p>
+      <div class="flex justify-center gap-3">
+        <button onclick="restartGame()" class="btn-gold px-6 py-2.5 rounded-xl cursor-pointer">Play Again</button>
+        <button onclick="openModal('codex')" class="btn-dark px-5 py-2.5 rounded-xl cursor-pointer">Read Moral</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// 1. EXACT VERBATIM STORY CODEX DATA
+// =========================================================================
+const STORY_DATA = {
+  title: "April 7, 2017 — Chapter 48: Mafia Lyndon 2 And The Curse Of Popularity",
+  author: "By: James Lyndon Arthur",
+  tabs: {
+    "Part 1": `This is the story as when Mafia Lyndon becomes popular and when he learns a lot for Serkaya, the one which his an enemy Serkaya becoming humble in fact in power of understanding wins his psychological / psychiatrist scientist also. So this story when Mafia Lyndon becomes popular more than he can be, he must also know the limitation to become the 2nd humility to become popular so nothing he cursed in popularity of mafia suit.
+
+Once upon a time, Mafia Lyndon came to make the sponsor for almost 10 ten years to wait. He still immature for 10 years in becoming, praising to be popular with his mafia hat. He inspire for them a lot then suddenly the God named Popularko. His the god of curse to be not becoming popular. When Mafia Lyndon is to portray too much is bad in becoming popular that's their is limits. He his own Mafia hat may curse to all people in public with or without Mafia makes the interview insane. So there's no broadcasting event for Mafia Lyndon. Then later on will see what happen on next, When Mafia Lyndon become popular suddenly he saw Popularko. He said, 'Hey you what god are you.' My name is God Popularko where I am the`,
+    "Part 2": `God, Mafia and any popular may curse for not popular. Did you know why even without limits, too for much may lose your opportunity in holding the broken future in avoiding to make the clamp of popular. The only way to break that spell if you commit your 2nd humility in fact this persuasive events. Must only happen if you daring to have limits or often become popular. Too much popular is worst don't you think, Because even people recognized you so much important also in interviewers. There's limits in making humble we might accept the fact that often populars making just the good exhibit rather for none. Mafia Lyndon said, 'Can I believe you just for sure, then let's see if I am within.' When Mafia Lyndon started becoming the popular not to all people he making popular in just few days. But he didn't use patience in becoming popular so he didn't win and becoming popular with or without his mafia suit, so when Popularko left him just in few seconds for sure he appeared already for Mafia Lyndon. Popularko said to him, 'Goodmorning there how is your popularity become.' Mafia Lyndon said, 'It's enough I don't wanna believe.' In fact deceit of contemplation you thought is such the mess. Popularko said, 'Don't even think too miserable, Mafia Lyndon in fact also, it's just only the lesson for you in not becoming popular. You only need first to contemplate with patience.' Mafia Lyndon said, 'But I worth it already without patience for becoming famous!' Popularko said, 'Don't be so much rude indeed for just hopeless thing you only need first how to be humble and patience with limitations. Or just few days becoming popular, so there no curse may`,
+    "Part 3": `happen also in your life to popular in future, But somehow Mafia Lyndon denied. He accused Popularko to deceive the dumb speech. Mafia Lyndon regret and said, 'Too late and I must finished your never ending speech that I make for your own faith for nothing.' Popularko's last speech and said to Mafia Lyndon, 'Fine! If you don't learn begging me, let's see if I cursed you first for awhile so as in future you didn't ever become popular just like the nuisance behaviour you want.' Mafia Lyndon said, 'Ok it's enough.' Lastly ends when Popularko began the cursed spells for Mafia Lyndon he must not first notice he would become popular. But on last he would regret for that nothing also become him popular without patience. And just for humble without patience in just few days he become popular. With or without Mafia hat he disqualifies in making popular to himself. When Popularko denied Mafia Lyndon's advice he just disappeared and nothing make speech to Mafia Lyndon. Then when the time began. Mafia Lyndon, urgently forced himself to become popular with or without mafia hat. But what did Mafia Lyndon do nothing he could passed the future just few days he broke his faith in onwards popular. With or without mafia hat suit. So as Mafia Lyndon didn't recover it anymore, there's no time to make him popular. It's just the waste expected that in real life without patience to become popular no time in past may forgive his regretful situation. Uncompromised. Mafia Lyndon said, 'Please I have giving you a lot of beg for the last time.' But Popularko don’t even appear for him anymore. It's moral without patience worth it don't accused`,
+    "Part 4": `to become famous without respect of patience for one who leads. It's Popularko's demanding must instruct. If on last thing he reflect then nothing he commits mistakes in popular so it's the story of Mafia Lyndon 2 and the 'curse of popularity' wherein, with or without limitation if he disobey that Mafia Lyndon's popularity nothing makes partial for interviewers and people in public. Makes nothing in fulfillment of popularity.`,
+    "Moral Lesson": `Moral lesson: Learn humble and patience, with limitations just like with wearing or without. It's also suitable to become popular. But remember that in every understanding we must believe. We can consider facts so there's no curse. Even in not becoming popular because less practice must be attach to overflow. When some instances, for urgence we must prolong if we commit mistakes don't reject it just accept if we fail but on last we become rejoice to success. But not pride for just letting words of just like Mafia Lyndon's confess so he receive the broken future, that time without receive of patience.`
+  }
+};
+
+// =========================================================================
+// 2. AUDIO ENGINE: PROCEDURAL MUSIC, SFX & MIXED ASIAN / DR. DOOM AI VOICES
+// =========================================================================
+const AudioSystem = {
+  ctx: null,
+  enabled: true,
+  musicEnabled: true,
+  musicTimer: null,
+  beat: 0,
+  bossMode: false,
+  voiceMode: 'mixed', // 'doom' | 'asian' | 'mixed'
+  volume: 0.4,
+  voices: [],
+
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if ('speechSynthesis' in window) {
+      this.loadVoices();
+      window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+    }
+    this.startMusicLoop();
+  },
+
+  loadVoices() {
+    try {
+      this.voices = window.speechSynthesis.getVoices() || [];
+    } catch (e) { this.voices = []; }
+  },
+
+  playTone(freq, dur, type = 'triangle', gainVal = 0.12, slideTo = null) {
+    if (!this.enabled || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      g.gain.setValueAtTime(gainVal * this.volume, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  },
+
+  sfx(name) {
+    if (!this.enabled) return;
+    if (name === 'attack') {
+      this.playTone(220, 0.11, 'sawtooth', 0.16, 70);
+      this.playTone(440, 0.07, 'square', 0.06, 180);
+    } else if (name === 'hit') {
+      this.playTone(130, 0.14, 'sawtooth', 0.22, 42);
+    } else if (name === 'skill') {
+      this.playTone(330, 0.3, 'triangle', 0.16, 660);
+      this.playTone(495, 0.35, 'sine', 0.12, 740);
+    } else if (name === 'heal') {
+      this.playTone(523, 0.18, 'sine', 0.14);
+      setTimeout(() => this.playTone(659, 0.2, 'sine', 0.14), 80);
+      setTimeout(() => this.playTone(784, 0.28, 'sine', 0.16), 160);
+    } else if (name === 'levelup') {
+      [440, 554, 659, 880].forEach((n, i) => setTimeout(() => this.playTone(n, 0.26, 'triangle', 0.18), i * 100));
+    } else if (name === 'curse') {
+      this.playTone(95, 0.45, 'sawtooth', 0.18, 55);
+    } else if (name === 'click') {
+      this.playTone(620, 0.05, 'sine', 0.08, 420);
+    }
+  },
+
+  startMusicLoop() {
+    if (this.musicTimer) return;
+    // Noir-Mafia minor progression vs Epic Boss progression
+    const noirBass = [110, 110, 130.8, 123.5, 98, 98, 110, 82.4];
+    const bossBass = [82.4, 82.4, 98, 73.4, 82.4, 110, 98, 65.4];
+    this.musicTimer = setInterval(() => {
+      if (!this.enabled || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      const seq = this.bossMode ? bossBass : noirBass;
+      const note = seq[this.beat % seq.length];
+      this.playTone(note, this.bossMode ? 0.28 : 0.42, this.bossMode ? 'sawtooth' : 'triangle', this.bossMode ? 0.07 : 0.055);
+      if (this.beat % 2 === 0) {
+        this.playTone(note * (this.bossMode ? 3 : 2), 0.22, 'sine', 0.035);
+      }
+      if (this.bossMode && this.beat % 4 === 0) {
+        this.playTone(55, 0.22, 'square', 0.06, 32);
+      }
+      this.beat++;
+    }, 460);
+  },
+
+  speak(text, role = 'narrator') {
+    if (!this.enabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (this.voices.length === 0) this.loadVoices();
+
+      const asianVoice = this.voices.find(v => /fil|tl|ph|en-ph|en-sg|en-in|en-hk|ja|ko|zh/i.test(v.lang + ' ' + v.name));
+      const deepVoice = this.voices.find(v => /daniel|david|george|mark|male|alex|fred/i.test(v.name));
+
+      const useDoom = this.voiceMode === 'doom' || (this.voiceMode === 'mixed' && role === 'popularko');
+      if (useDoom) {
+        if (deepVoice) u.voice = deepVoice;
+        u.pitch = 0.55; // Deep Dr. Doom style
+        u.rate = 0.82;
+      } else {
+        if (asianVoice) u.voice = asianVoice;
+        u.pitch = role === 'serkaya' ? 1.05 : 0.95;
+        u.rate = 0.95;
+      }
+      u.volume = Math.min(1, this.volume + 0.35);
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+};
+
+// =========================================================================
+// 3. GAME STATE, CLASSES, ITEMS, SKILLS & QUESTS
+// =========================================================================
+const CLASSES = {
+  strategist: { name: 'Mafia Suit Strategist', icon: '🎩', hp: 140, en: 100, atk: 22, def: 12, speed: 12.5 },
+  monk:       { name: 'Humility Monk',         icon: '🧘', hp: 185, en: 110, atk: 18, def: 18, speed: 11.8 },
+  tactician:  { name: 'Broadcast Tactician',   icon: '🎙️', hp: 120, en: 130, atk: 26, def: 9,  speed: 14.0 }
+};
+
+let selectedClassKey = 'strategist';
+let gameStarted = false;
+let gameOver = false;
+let activeDialogueNpc = null;
+let currentDialogueText = '';
+
+const player = {
+  name: 'Mafia Lyndon',
+  classKey: 'strategist',
+  level: 1, xp: 0, xpNext: 100,
+  hp: 140, maxHp: 140,
+  en: 100, maxEn: 100,
+  popularity: 15, // 0-100; at 100% Curse drains HP!
+  humility: 25,
+  atk: 22, def: 12, speed: 12.5,
+  tokens: 25, sp: 1,
+  hatOn: true,
+  pos: new THREE.Vector3(0, 0, 18),
+  vel: new THREE.Vector3(0, 0, 0),
+  yaw: Math.PI,
+  grounded: true,
+  dashCd: 0, atkCd: 0, s1Cd: 0, s2Cd: 0, s3Cd: 0,
+  cameraMode: 'third', // 'third' | 'first'
+  camYaw: 0, camPitch: 0.35, camDist: 11.5,
+  equipment: {
+    hat: { id: 'hat_mafia', name: 'Classic Mafia Hat', slot: 'hat', bonus: '+5 ATK, +5 Popularity Gain' },
+    suit: { id: 'suit_mafia', name: 'Tailored Mafia Suit', slot: 'suit', bonus: '+5 DEF' },
+    accessory: null,
+    weapon: { id: 'wpn_cane', name: 'Silver-Tipped Cane', slot: 'weapon', bonus: '+6 ATK' }
+  },
+  inventory: [
+    { id: 'tea', name: 'Patience Tea', type: 'consumable', qty: 3, desc: 'Restores 40 Patience & lowers Popularity by 25%.' },
+    { id: 'medkit', name: 'Broadcast Medkit', type: 'consumable', qty: 2, desc: 'Restores 60 HP.' },
+    { id: 'scroll', name: 'Humility Scroll', type: 'consumable', qty: 1, desc: 'Restores 50 HP & boosts Humility.' },
+    { id: 'glasses', name: "Serkaya's Calm Glasses", type: 'equip', slot: 'accessory', bonus: '+10% Patience Regen, -20% Curse' },
+    { id: 'mic', name: 'Golden Microphone', type: 'equip', slot: 'weapon', bonus: '+10 ATK, +Wave Range' },
+    { id: 'watch', name: 'Watch of 10 Years', type: 'equip', slot: 'accessory', bonus: '+30 Max HP, +4 DEF' }
+  ],
+  skills: {
+    patience1: { name: 'Deep Contemplation', branch: 'Patience', lvl: 0, max: 3, desc: '+4 Patience regen/sec per rank.' },
+    humility1: { name: '2nd Humility Aura', branch: 'Humility', lvl: 0, max: 3, desc: 'Reduces Curse drain & +15 Max HP.' },
+    mafia1:    { name: 'Hat Wave Mastery', branch: 'Mafia Mastery', lvl: 0, max: 3, desc: '+6 Attack & stronger shockwaves.' }
+  }
+};
+
+const QUESTS = [
+  { id: 'q1', type: 'Main', title: 'Part 1: The 10-Year Wait', desc: 'Speak to The 10-Year Sponsor and toggle your Mafia Hat (H) once.', done: false, active: true, hatToggled: false, talkedSponsor: false },
+  { id: 'q2', type: 'Main', title: 'Part 2: Confront God Popularko', desc: 'Talk to God Popularko at the Sanctum and defeat 3 Cursed Enemies.', done: false, active: false, talkedPop: false, kills: 0, need: 3 },
+  { id: 'q3', type: 'Main', title: 'Part 3: Break the Spell of Pride', desc: 'Use Humility Skill (1) to practice patience and defeat 2 more Phantoms.', done: false, active: false, usedHumility: false, kills: 0, need: 2 },
+  { id: 'q4', type: 'Main', title: 'Part 4: Final Trial of Humility', desc: 'Defeat Boss God Popularko in the Sanctum.', done: false, active: false },
+  { id: 's1', type: 'Side', title: "Serkaya's Psychological Insight", desc: 'Collect 3 glowing Patience Crystals around the plaza.', done: false, active: true, count: 0, need: 3 },
+  { id: 's2', type: 'Side', title: 'Broadcast Sanity', desc: 'Destroy/calm 2 Raging Cameras near the Broadcast Stage.', done: false, active: true, count: 0, need: 2 }
+];
+
+// =========================================================================
+// 4. THREE.JS 3D WORLD SETUP
+// =========================================================================
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0914);
+scene.fog = new THREE.FogExp2(0x100c1c, 0.014);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+
+// Lighting
+const hemiLight = new THREE.HemisphereLight(0xffdca8, 0x1e1535, 0.9);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffe6b3, 1.15);
+dirLight.position.set(28, 46, 22);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+dirLight.shadow.camera.near = 5;
+dirLight.shadow.camera.far = 120;
+const d = 48;
+dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+
+const sanctumLight = new THREE.PointLight(0xe11d48, 2.2, 34);
+sanctumLight.position.set(0, 8, -28);
+scene.add(sanctumLight);
+
+const stageLight = new THREE.PointLight(0x38bdf8, 1.8, 28);
+stageLight.position.set(26, 7, 4);
+scene.add(stageLight);
+
+// Ground Marble Plaza Grid
+const WORLD_LIMIT = 44;
+const groundGeo = new THREE.PlaneGeometry(100, 100);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x1f1c2e, roughness: 0.72, metalness: 0.2 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(96, 32, 0xf5c451, 0x382e4f);
+grid.position.y = 0.03;
+scene.add(grid);
+
+// Outer Boundary Pillars / Walls
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x171422, roughness: 0.8 });
+for (let i = -44; i <= 44; i += 11) {
+  [[i, -46], [i, 46], [-46, i], [46, i]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(2.2, 5.5, 2.2), wallMat);
+    p.position.set(x, 2.75, z);
+    scene.add(p);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.35, 2.5), new THREE.MeshStandardMaterial({ color: 0xf5c451, emissive: 0x553800 }));
+    cap.position.set(x, 5.65, z);
+    scene.add(cap);
+  });
+}
+
+// Landmark 1: Sponsor Tower (10-Year Wait Pillar)
+const sponsorTower = new THREE.Group();
+sponsorTower.position.set(-24, 0, 10);
+const towerBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.5, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x322940 }));
+towerBase.position.y = 0.75;
+const towerPillar = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.5, 14, 8), new THREE.MeshStandardMaterial({ color: 0xd4a238, metalness: 0.65, roughness: 0.25 }));
+towerPillar.position.y = 8.5;
+const towerRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.25, 12, 32), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xf5c451, emissiveIntensity: 0.6 }));
+towerRing.rotation.x = Math.PI / 2;
+towerRing.position.y = 14.5;
+sponsorTower.add(towerBase, towerPillar, towerRing);
+scene.add(sponsorTower);
+
+// Landmark 2: Neon Mafia Broadcast Stage
+const stageGroup = new THREE.Group();
+stageGroup.position.set(26, 0, 4);
+const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(11, 0.8, 13), new THREE.MeshStandardMaterial({ color: 0x221d33, metalness: 0.4 }));
+stageDeck.position.y = 0.4;
+const stageBack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6.5, 12), new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x0c4a6e, emissiveIntensity: 0.45 }));
+stageBack.position.set(5, 3.6, 0);
+const stageSign = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 9), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.8 }));
+stageSign.position.set(4.8, 7.2, 0);
+stageGroup.add(stageDeck, stageBack, stageSign);
+scene.add(stageGroup);
+
+// Landmark 3: God Popularko's Dark Basalt Sanctum
+const sanctum = new THREE.Group();
+sanctum.position.set(0, 0, -28);
+const dais = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0x191322, roughness: 0.9 }));
+dais.position.y = 0.6;
+const shrineRing = new THREE.Mesh(new THREE.TorusGeometry(9, 0.35, 12, 48), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.9 }));
+shrineRing.position.y = 8;
+sanctum.add(dais, shrineRing);
+for (let i = 0; i < 6; i++) {
+  const ang = (i / 6) * Math.PI * 2;
+  const col = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x20182b }));
+  col.position.set(Math.cos(ang) * 9.5, 5.2, Math.sin(ang) * 9.5);
+  sanctum.add(col);
+}
+scene.add(sanctum);
+
+// Streetlamps & Trees
+[[-12, 22], [12, 22], [-12, -8], [12, -8]].forEach(([x, z]) => {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 6, 8), new THREE.MeshStandardMaterial({ color: 0x3b354f }));
+  pole.position.set(x, 3, z);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xf5c451, emissiveIntensity: 1.2 }));
+  bulb.position.set(x, 6.2, z);
+  scene.add(pole, bulb);
+});
+
+[[-30, -18], [30, -22], [-32, 28], [32, 28]].forEach(([x, z]) => {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3, 6), new THREE.MeshStandardMaterial({ color: 0x4b3324 }));
+  trunk.position.set(x, 1.5, z);
+  const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4), new THREE.MeshStandardMaterial({ color: 0x1e5c45, roughness: 0.9 }));
+  leaves.position.set(x, 4.4, z);
+  scene.add(trunk, leaves);
+});
+
+// Drifting Golden/Crimson Particles
+const partCount = 160;
+const partGeo = new THREE.BufferGeometry();
+const partPos = new Float32Array(partCount * 3);
+for (let i = 0; i < partCount; i++) {
+  partPos[i * 3] = (Math.random() - 0.5) * 84;
+  partPos[i * 3 + 1] = Math.random() * 18 + 0.5;
+  partPos[i * 3 + 2] = (Math.random() - 0.5) * 84;
+}
+partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
+const particles = new THREE.Points(partGeo, new THREE.PointsMaterial({ color: 0xf5c451, size: 0.28, transparent: true, opacity: 0.75 }));
+scene.add(particles);
+
+// =========================================================================
+// 5. 3D PLAYER CHARACTER (MAFIA LYNDON WITH REMOVABLE MAFIA HAT)
+// =========================================================================
+const playerMesh = new THREE.Group();
+const suitBody = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.65, 10), new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.5 }));
+suitBody.position.y = 1.25;
+suitBody.castShadow = true;
+const tie = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.1), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+tie.position.set(0, 1.35, 0.58);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c7a4 }));
+head.position.y = 2.42;
+// Removable Mafia Hat Group
+const mafiaHatGroup = new THREE.Group();
+mafiaHatGroup.position.y = 2.75;
+const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.78, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x121216 }));
+const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.46, 16), new THREE.MeshStandardMaterial({ color: 0x121216 }));
+hatTop.position.y = 0.25;
+const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.44, 0.09, 16), new THREE.MeshStandardMaterial({ color: 0xf5c451 }));
+hatBand.position.y = 0.1;
+mafiaHatGroup.add(hatBrim, hatTop, hatBand);
+// Cane / Weapon
+const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0xf5c451, metalness: 0.7 }));
+cane.position.set(0.72, 1.15, 0.35);
+cane.rotation.x = 0.3;
+playerMesh.add(suitBody, tie, head, mafiaHatGroup, cane);
+playerMesh.position.copy(player.pos);
+scene.add(playerMesh);
+
+// =========================================================================
+// 6. NPCs, COLLECTIBLES, ENEMIES & BOSS
+// =========================================================================
+function makeNpc(id, name, role, icon, x, z, color, lines) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.8, 10), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2 }));
+  body.position.y = 1.1;
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), new THREE.MeshStandardMaterial({ color: 0xeed0b5 }));
+  hd.position.y = 2.35;
+  const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshStandardMaterial({ color: 0xf5c451, emissive: 0xf5c451, emissiveIntensity: 0.9 }));
+  beacon.position.y = 3.5;
+  g.add(body, hd, beacon);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return { id, name, role, icon, mesh: g, beacon, pos: new THREE.Vector3(x, 0, z), lines };
+}
+
+const NPCS = [
+  makeNpc('sponsor', 'The 10-Year Sponsor', 'Keeper of the Wait', '💼', -18, 10, 0xd4a238,
+    "You waited almost 10 years, Mafia Lyndon. Popularity without patience and limits invites the curse of God Popularko. Test removing and wearing your Mafia Hat (H), then head to the Sanctum!"),
+  makeNpc('serkaya', 'Serkaya', 'Humble Psychiatrist Scientist', '🧠', -8, 16, 0x10b981,
+    "I was once your enemy, Lyndon, yet humility won my understanding. If your Popularity hits 100%, the curse drains your life. Gather 3 Patience Crystals around the plaza for my insight!"),
+  makeNpc('interviewer', 'Public Interviewer', 'Broadcast Stage Host', '🎙️', 20, 4, 0x38bdf8,
+    "Cameras are going insane out there! Calm down the 2 Raging Cameras near the Broadcast Stage and show the public your 2nd humility."),
+  makeNpc('popularko', 'God Popularko', 'Deity of the Curse of Popularity', '☠️', 0, -25, 0xe11d48,
+    "I am God Popularko! Too much popularity without patience destroys your future. Face my trial or commit your 2nd humility!")
+];
+
+// Side Quest 1: 3 Patience Crystals
+const crystals = [];
+[[-16, -6], [14, -14], [-22, 24]].forEach(([x, z], i) => {
+  const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 }));
+  m.position.set(x, 1.4, z);
+  scene.add(m);
+  crystals.push({ id: i, mesh: m, pos: new THREE.Vector3(x, 1.4, z), collected: false });
+});
+
+// Enemies & Boss Array
+const enemies = [];
+const projectiles = [];
+
+function spawnEnemy(type, x, z) {
+  const isBoss = type === 'boss';
+  const isCam = type === 'camera';
+  const g = new THREE.Group();
+  let color = 0xe11d48, maxHp = 65, atk = 9, name = 'Impatience Phantom', size = 1;
+  if (type === 'interviewer') { color = 0x38bdf8; maxHp = 75; atk = 10; name = 'Raging Interviewer'; }
+  if (type === 'sentinel')    { color = 0xa855f7; maxHp = 110; atk = 13; name = 'Pride Sentinel'; size = 1.25; }
+  if (isCam)                  { color = 0xf59e0b; maxHp = 55; atk = 8; name = 'Raging Camera'; }
+  if (isBoss)                 { color = 0xbe123c; maxHp = 520; atk = 18; name = 'GOD POPULARKO'; size = 2.4; }
+
+  const body = new THREE.Mesh(
+    isCam ? new THREE.BoxGeometry(1.4, 1.1, 1.4) : new THREE.CylinderGeometry(0.6 * size, 0.75 * size, 1.8 * size, 10),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: isBoss ? 0.55 : 0.25 })
+  );
+  body.position.y = (isBoss ? 2.4 : 1.15);
+  g.add(body);
+  if (isBoss) {
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.2, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf5c451, emissive: 0xf5c451 }));
+    crown.rotation.x = Math.PI / 2;
+    crown.position.y = 5.0;
+    g.add(crown);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+  enemies.push({
+    type, name, mesh: g, body, pos: new THREE.Vector3(x, 0, z),
+    hp: maxHp, maxHp, atk, atkCd: 1.5, hitFlash: 0, alive: true, isBoss, isCam,
+    speed: isBoss ? 4.8 : isCam ? 0 : (type === 'interviewer' ? 3.5 : 5.4)
+  });
+}
+
+function populateEnemies() {
+  spawnEnemy('interviewer', 10, -2);
+  spawnEnemy('phantom', -10, -10);
+  spawnEnemy('phantom', 4, -14);
+  spawnEnemy('sentinel', -14, -20);
+  spawnEnemy('camera', 22, 11);
+  spawnEnemy('camera', 22, -4);
+  spawnEnemy('boss', 0, -32);
+}
+populateEnemies();
+
+// =========================================================================
+// 7. INPUT HANDLING & TOUCH
+// =========================================================================
+const keys = {};
+let isDragging = false, lastMouseX = 0, lastMouseY = 0;
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (!gameStarted || gameOver) return;
+  if (k === 'v') toggleCameraView();
+  if (k === 'h') toggleMafiaHat();
+  if (k === 'f') performAttack();
+  if (k === 'e') tryInteract();
+  if (k === '1') useSkill(1);
+  if (k === '2') useSkill(2);
+  if (k === '3') useSkill(3);
+  if (k === 'shift') performDash();
+  if (k === 'i') openModal('inventory');
+  if (k === 'k') openModal('skills');
+  if (k === 'j') openModal('quests');
+  if (k === 'l') openModal('codex');
+  if (k === 'escape') { closeModal(); closeDialogue(); }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+canvas.addEventListener('mousedown', e => {
+  if (!gameStarted || gameOver) return;
+  if (e.button === 0) {
+    isDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+    performAttack();
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastMouseX;
+  const dy = e.clientY - lastMouseY;
+  lastMouseX = e.clientX; lastMouseY = e.clientY;
+  player.camYaw -= dx * 0.007;
+  player.camPitch = Math.max(0.08, Math.min(1.15, player.camPitch + dy * 0.005));
+});
+window.addEventListener('mouseup', () => { isDragging = false; });
+canvas.addEventListener('wheel', e => {
+  player.camDist = Math.max(5, Math.min(22, player.camDist + e.deltaY * 0.01));
+});
+
+// =========================================================================
+// 8. ACTIONS, COMBAT, SKILLS & CURSE OF POPULARITY
+// =========================================================================
+function spawnFloatingText(pos3D, text, color = '#fbbf24') {
+  const v = pos3D.clone().add(new THREE.Vector3(0, 2.8, 0)).project(camera);
+  if (v.z > 1) return;
+  const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  const el = document.createElement('div');
+  el.className = 'dmg-float text-sm sm:text-base';
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+  el.textContent = text;
+  document.getElementById('floating-text-layer').appendChild(el);
+  let t = 0;
+  const iv = setInterval(() => {
+    t += 0.05;
+    el.style.top = (y - t * 55) + 'px';
+    el.style.opacity = Math.max(0, 1 - t * 1.4);
+    if (t >= 0.8) { clearInterval(iv); el.remove(); }
+  }, 24);
+}
+
+function showBanner(msg) {
+  const el = document.getElementById('status-banner');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showBanner._t);
+  showBanner._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function toggleCameraView() {
+  player.cameraMode = player.cameraMode === 'third' ? 'first' : 'third';
+  document.getElementById('cam-label').textContent = player.cameraMode === 'third' ? '3rd [V]' : '1st [V]';
+  playerMesh.visible = (player.cameraMode === 'third');
+  AudioSystem.sfx('click');
+}
+
+function toggleMafiaHat() {
+  player.hatOn = !player.hatOn;
+  mafiaHatGroup.visible = player.hatOn;
+  document.getElementById('hud-hat-status').textContent = player.hatOn ? 'Hat ON' : 'Hat OFF (Humble)';
+  showBanner(player.hatOn ? '🎩 Mafia Hat ON (+ATK, faster Popularity)' : '🧘 Mafia Hat OFF (Humility Mode: -Curse gain)');
+  AudioSystem.sfx('click');
+  const q1 = QUESTS.find(q => q.id === 'q1');
+  if (q1 && q1.active && !q1.hatToggled) { q1.hatToggled = true; checkQuests(); }
+}
+
+function performDash() {
+  if (player.dashCd > 0 || player.en < 12) return;
+  player.en -= 12;
+  player.dashCd = 1.1;
+  const dir = new THREE.Vector3(-Math.sin(player.camYaw), 0, -Math.cos(player.camYaw));
+  player.pos.addScaledVector(dir, 5.5);
+  player.pos.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.pos.x));
+  player.pos.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.pos.z));
+  AudioSystem.sfx('attack');
+}
+
+function performAttack() {
+  if (player.atkCd > 0) return;
+  player.atkCd = 0.35;
+  AudioSystem.sfx('attack');
+  // Raise Popularity when attacking!
+  const popGain = (player.hatOn ? 7 : 3) * (player.classKey === 'tactician' ? 1.2 : 1);
+  player.popularity = Math.min(100, player.popularity + popGain);
+  cane.rotation.x = 1.2;
+  setTimeout(() => { cane.rotation.x = 0.3; }, 140);
+
+  let hitAny = false;
+  const bonusAtk = player.atk + (player.skills.mafia1.lvl * 6) + (player.hatOn ? 5 : 0);
+  enemies.forEach(en => {
+    if (!en.alive) return;
+    const dist = player.pos.distanceTo(en.pos);
+    if (dist < (en.isBoss ? 7.2 : 5.4)) {
+      damageEnemy(en, bonusAtk);
+      hitAny = true;
+    }
+  });
+  if (!hitAny && player.classKey === 'tactician') {
+    fireWaveProjectile(bonusAtk * 0.75, 0x38bdf8);
+  }
+}
+
+function fireWaveProjectile(dmg, color = 0xf5c451) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9 }));
+  m.position.copy(player.pos).add(new THREE.Vector3(0, 1.5, 0));
+  scene.add(m);
+  const dir = new THREE.Vector3(-Math.sin(player.camYaw), 0, -Math.cos(player.camYaw)).normalize();
+  projectiles.push({ mesh: m, dir, speed: 24, dmg, life: 1.5, fromPlayer: true });
+}
+
+function useSkill(num) {
+  if (num === 1) {
+    // 2nd Humility (Heal & lower Popularity!)
+    if (player.s1Cd > 0 || player.en < 20) return;
+    player.en -= 20; player.s1Cd = 3.0;
+    const heal = 32 + player.skills.humility1.lvl * 12;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    player.popularity = Math.max(0, player.popularity - 38);
+    player.humility += 5;
+    spawnFloatingText(player.pos, `+${heal} HP / -38% Curse`, '#34d399');
+    showBanner('🧘 2nd Humility: Patience restored & Curse reduced!');
+    AudioSystem.sfx('heal');
+    const q3 = QUESTS.find(q => q.id === 'q3');
+    if (q3 && q3.active) { q3.usedHumility = true; checkQuests(); }
+  } else if (num === 2) {
+    // Mafia Hat / Mic Shockwave
+    if (player.s2Cd > 0 || player.en < 22) return;
+    player.en -= 22; player.s2Cd = 2.6;
+    player.popularity = Math.min(100, player.popularity + 10);
+    fireWaveProjectile(player.atk * 1.45 + player.skills.mafia1.lvl * 8, 0xf5c451);
+    AudioSystem.sfx('skill');
+  } else if (num === 3) {
+    // Calm Pulse AoE
+    if (player.s3Cd > 0 || player.en < 30) return;
+    player.en -= 30; player.s3Cd = 5.0;
+    player.popularity = Math.max(0, player.popularity - 20);
+    enemies.forEach(en => {
+      if (en.alive && player.pos.distanceTo(en.pos) < 12) damageEnemy(en, player.atk * 1.6);
+    });
+    spawnFloatingText(player.pos, 'CALM SHOCKWAVE!', '#38bdf8');
+    AudioSystem.sfx('skill');
+  }
+}
+
+function damageEnemy(en, dmg) {
+  en.hp -= dmg;
+  en.hitFlash = 0.2;
+  spawnFloatingText(en.pos, `-${Math.round(dmg)}`, en.isBoss ? '#f5c451' : '#fb7185');
+  AudioSystem.sfx('hit');
+  // Knockback
+  if (!en.isBoss && !en.isCam) {
+    const push = en.pos.clone().sub(player.pos).normalize();
+    en.pos.addScaledVector(push, 1.2);
+  }
+  if (en.hp <= 0 && en.alive) {
+    en.alive = false;
+    en.mesh.visible = false;
+    gainXp(en.isBoss ? 250 : 45);
+    player.tokens += en.isBoss ? 150 : 18;
+    showBanner(`Defeated ${en.name}!`);
+    if (en.isCam) {
+      const s2 = QUESTS.find(q => q.id === 's2');
+      if (s2 && !s2.done) s2.count++;
+    } else if (en.isBoss) {
+      const q4 = QUESTS.find(q => q.id === 'q4');
+      if (q4) q4.done = true;
+      endGame(true);
+    } else {
+      const q2 = QUESTS.find(q => q.id === 'q2');
+      if (q2 && q2.active && !q2.done) q2.kills++;
+      const q3 = QUESTS.find(q => q.id === 'q3');
+      if (q3 && q3.active && !q3.done) q3.kills++;
+    }
+    checkQuests();
+  }
+}
+
+function gainXp(amount) {
+  player.xp += amount;
+  while (player.xp >= player.xpNext) {
+    player.xp -= player.xpNext;
+    player.level++;
+    player.xpNext = Math.round(player.xpNext * 1.35);
+    player.maxHp += 18; player.hp = player.maxHp;
+    player.atk += 4; player.def += 2; player.sp += 1;
+    spawnFloatingText(player.pos, `LEVEL UP! LVL ${player.level}`, '#fde047');
+    AudioSystem.sfx('levelup');
+  }
+}
+
+function checkQuests() {
+  const q1 = QUESTS.find(q => q.id === 'q1');
+  const q2 = QUESTS.find(q => q.id === 'q2');
+  const q3 = QUESTS.find(q => q.id === 'q3');
+  const q4 = QUESTS.find(q => q.id === 'q4');
+  const s1 = QUESTS.find(q => q.id === 's1');
+  const s2 = QUESTS.find(q => q.id === 's2');
+
+  if (q1.active && !q1.done && q1.talkedSponsor && q1.hatToggled) {
+    q1.done = true; q2.active = true; gainXp(60); showBanner('✅ Completed: Part 1 — The 10-Year Wait!');
+  }
+  if (q2.active && !q2.done && q2.talkedPop && q2.kills >= q2.need) {
+    q2.done = true; q3.active = true; gainXp(90); showBanner('✅ Completed: Part 2 — Confront God Popularko!');
+  }
+  if (q3.active && !q3.done && q3.usedHumility && q3.kills >= q3.need) {
+    q3.done = true; q4.active = true; gainXp(110); showBanner('✅ Completed: Part 3 — Final Trial Unlocked!');
+  }
+  if (!s1.done && s1.count >= s1.need) {
+    s1.done = true; gainXp(75); player.tokens += 40; showBanner('✅ Side Quest Complete: Serkaya\'s Insight!');
+  }
+  if (!s2.done && s2.count >= s2.need) {
+    s2.done = true; gainXp(75); player.tokens += 40; showBanner('✅ Side Quest Complete: Broadcast Sanity!');
+  }
+
+  const active = QUESTS.find(q => q.type === 'Main' && !q.done) || q4;
+  document.getElementById('quest-tracker-text').textContent = active ? `${active.title}: ${active.desc}` : 'All Main Quests Complete!';
+}
+
+// =========================================================================
+// 9. NPC DIALOGUE & INTERACTION
+// =========================================================================
+function findNearestNpc() {
+  let best = null, minD = 5.2;
+  NPCS.forEach(n => {
+    const d = player.pos.distanceTo(n.pos);
+    if (d < minD) { minD = d; best = n; }
+  });
+  return best;
+}
+
+function tryInteract() {
+  const npc = findNearestNpc();
+  if (!npc) return;
+  activeDialogueNpc = npc;
+  currentDialogueText = npc.lines;
+  document.getElementById('dlg-icon').textContent = npc.icon;
+  document.getElementById('dlg-name').textContent = npc.name;
+  document.getElementById('dlg-role').textContent = npc.role;
+  document.getElementById('dlg-text').textContent = npc.lines;
+  document.getElementById('dialogue-modal').classList.remove('hidden');
+  AudioSystem.speak(npc.lines, npc.id);
+
+  if (npc.id === 'sponsor') { QUESTS.find(q => q.id === 'q1').talkedSponsor = true; checkQuests(); }
+  if (npc.id === 'popularko') { QUESTS.find(q => q.id === 'q2').talkedPop = true; AudioSystem.bossMode = true; checkQuests(); }
+}
+
+function speakDialogue() {
+  if (activeDialogueNpc) AudioSystem.speak(currentDialogueText, activeDialogueNpc.id);
+}
+function closeDialogue() {
+  document.getElementById('dialogue-modal').classList.add('hidden');
+}
+
+// =========================================================================
+// 10. MODALS (CODEX, INVENTORY, SKILL TREE, QUESTS, AUDIO)
+// =========================================================================
+function openModal(type) {
+  const bd = document.getElementById('modal-backdrop');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+  bd.classList.remove('hidden');
+  AudioSystem.sfx('click');
+
+  if (type === 'codex') {
+    title.textContent = '📜 Story Codex — Chapter 48 (Full Story)';
+    const tabKeys = Object.keys(STORY_DATA.tabs);
+    body.innerHTML = `
+      <div class="mb-3">
+        <div class="font-title font-bold text-amber-200 text-sm sm:text-base">${STORY_DATA.title}</div>
+        <div class="text-xs text-slate-400">${STORY_DATA.author}</div>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-4" id="codex-tabs">
+        ${tabKeys.map((k, i) => `<button onclick="showCodexTab('${k}')" class="${i===0?'btn-gold':'btn-dark'} codex-tab px-3 py-1.5 rounded-lg text-xs cursor-pointer" data-tab="${k}">${k}</button>`).join('')}
+      </div>
+      <div id="codex-text" class="whitespace-pre-line bg-slate-950/60 border border-amber-400/20 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed text-slate-100">${STORY_DATA.tabs['Part 1']}</div>
+    `;
+  } else if (type === 'inventory') {
+    title.textContent = '🎒 Inventory & Equipment';
+    const eq = player.equipment;
+    body.innerHTML = `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div class="glass-panel rounded-xl p-2.5 text-center"><div class="text-[10px] text-amber-400">HAT</div><div class="text-xs font-bold">${eq.hat ? eq.hat.name : 'None'}</div></div>
+        <div class="glass-panel rounded-xl p-2.5 text-center"><div class="text-[10px] text-amber-400">SUIT</div><div class="text-xs font-bold">${eq.suit ? eq.suit.name : 'None'}</div></div>
+        <div class="glass-panel rounded-xl p-2.5 text-center"><div class="text-[10px] text-amber-400">ACCESSORY</div><div class="text-xs font-bold">${eq.accessory ? eq.accessory.name : 'Empty'}</div></div>
+        <div class="glass-panel rounded-xl p-2.5 text-center"><div class="text-[10px] text-amber-400">WEAPON</div><div class="text-xs font-bold">${eq.weapon ? eq.weapon.name : 'None'}</div></div>
+      </div>
+      <div class="space-y-2">
+        ${player.inventory.map((it, idx) => `
+          <div class="flex items-center justify-between bg-slate-900/70 border border-slate-700 rounded-xl p-3">
+            <div>
+              <div class="font-bold text-amber-200 text-xs sm:text-sm">${it.name} ${it.qty ? `<span class="text-slate-400">x${it.qty}</span>` : ''}</div>
+              <div class="text-[11px] text-slate-300">${it.desc || it.bonus}</div>
+            </div>
+            <button onclick="useInventoryItem(${idx})" class="btn-gold px-3 py-1.5 rounded-lg text-xs cursor-pointer">${it.type==='consumable'?'Use':'Equip'}</button>
+          </div>`).join('')}
+      </div>`;
+  } else if (type === 'skills') {
+    title.textContent = `🌳 Skill Tree (Available SP: ${player.sp})`;
+    body.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      ${Object.entries(player.skills).map(([k, s]) => `
+        <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">${s.branch}</div>
+            <div class="font-title font-bold text-sm text-white mt-1">${s.name}</div>
+            <div class="text-xs text-slate-300 my-2">${s.desc}</div>
+          </div>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-xs font-mono text-emerald-300">Rank ${s.lvl}/${s.max}</span>
+            <button onclick="upgradeSkill('${k}')" class="btn-gold px-3 py-1 rounded-lg text-xs cursor-pointer">Upgrade</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  } else if (type === 'quests') {
+    title.textContent = '📋 Quest Log (Main & Side)';
+    body.innerHTML = `<div class="space-y-2.5">
+      ${QUESTS.map(q => `
+        <div class="bg-slate-900/70 border ${q.done?'border-emerald-500/50':q.active?'border-amber-400/50':'border-slate-700'} rounded-xl p-3 flex justify-between items-center gap-2">
+          <div>
+            <div class="text-xs font-bold ${q.done?'text-emerald-300':'text-amber-300'}">[${q.type}] ${q.title}</div>
+            <div class="text-[11px] text-slate-300">${q.desc}</div>
+          </div>
+          <span class="text-xs font-bold px-2 py-0.5 rounded ${q.done?'bg-emerald-500/20 text-emerald-300':q.active?'bg-amber-500/20 text-amber-200':'bg-slate-700 text-slate-300'}">${q.done?'DONE':q.active?'ACTIVE':'LOCKED'}</span>
+        </div>`).join('')}
+    </div>`;
+  } else if (type === 'audio') {
+    title.textContent = '🔊 Audio & AI Voice Settings';
+    body.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between bg-slate-900/70 p-3 rounded-xl">
+          <span>Master Audio & SFX</span>
+          <button onclick="AudioSystem.enabled=!AudioSystem.enabled; openModal('audio')" class="${AudioSystem.enabled?'btn-gold':'btn-dark'} px-4 py-1.5 rounded-lg text-xs cursor-pointer">${AudioSystem.enabled?'ON':'OFF'}</button>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900/70 p-3 rounded-xl">
+          <span>Background Music (Noir / Boss)</span>
+          <button onclick="AudioSystem.musicEnabled=!AudioSystem.musicEnabled; openModal('audio')" class="${AudioSystem.musicEnabled?'btn-gold':'btn-dark'} px-4 py-1.5 rounded-lg text-xs cursor-pointer">${AudioSystem.musicEnabled?'ON':'OFF'}</button>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl">
+          <div class="mb-2 font-semibold">AI Voice Persona (Mixed Asian & Dr. Doom)</div>
+          <div class="flex flex-wrap gap-2">
+            ${['mixed','doom','asian'].map(m => `<button onclick="AudioSystem.voiceMode='${m}'; openModal('audio')" class="${AudioSystem.voiceMode===m?'btn-gold':'btn-dark'} px-3 py-1.5 rounded-lg text-xs cursor-pointer uppercase">${m==='doom'?'Dr. Doom Deep':m==='asian'?'Asian Narrator':'Mixed Duo'}</button>`).join('')}
+          </div>
+          <button onclick="AudioSystem.speak('I am God Popularko. Learn humility and patience, Mafia Lyndon!', 'popularko')" class="btn-dark mt-3 px-4 py-1.5 rounded-lg text-xs cursor-pointer">▶ Test Voice</button>
+        </div>
+      </div>`;
+  }
+}
+
+function showCodexTab(key) {
+  document.getElementById('codex-text').textContent = STORY_DATA.tabs[key];
+  document.querySelectorAll('.codex-tab').forEach(b => {
+    b.className = (b.dataset.tab === key ? 'btn-gold' : 'btn-dark') + ' codex-tab px-3 py-1.5 rounded-lg text-xs cursor-pointer';
+  });
+}
+
+function useInventoryItem(idx) {
+  const it = player.inventory[idx];
+  if (!it) return;
+  if (it.type === 'consumable') {
+    if (it.qty <= 0) return;
+    it.qty--;
+    if (it.id === 'tea') { player.en = Math.min(player.maxEn, player.en + 40); player.popularity = Math.max(0, player.popularity - 25); }
+    if (it.id === 'medkit') player.hp = Math.min(player.maxHp, player.hp + 60);
+    if (it.id === 'scroll') { player.hp = Math.min(player.maxHp, player.hp + 50); player.humility += 10; }
+    AudioSystem.sfx('heal');
+  } else {
+    player.equipment[it.slot] = it;
+    if (it.id === 'mic') player.atk += 10;
+    if (it.id === 'watch') { player.maxHp += 30; player.def += 4; }
+    AudioSystem.sfx('click');
+  }
+  openModal('inventory');
+}
+
+function upgradeSkill(key) {
+  const s = player.skills[key];
+  if (!s || player.sp <= 0 || s.lvl >= s.max) return;
+  player.sp--; s.lvl++;
+  if (key === 'humility1') player.maxHp += 15;
+  AudioSystem.sfx('levelup');
+  openModal('skills');
+}
+
+function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+
+// =========================================================================
+// 11. MINI-MAP RENDERER
+// =========================================================================
+const mmCanvas = document.getElementById('minimap');
+const mmCtx = mmCanvas.getContext('2d');
+function drawMinimap() {
+  const w = mmCanvas.width, h = mmCanvas.height, s = w / 96;
+  mmCtx.fillStyle = '#0c0a14';
+  mmCtx.fillRect(0, 0, w, h);
+  mmCtx.strokeStyle = 'rgba(245,196,81,0.25)';
+  mmCtx.strokeRect(2, 2, w - 4, h - 4);
+  const toMap = v => (v + 48) * s;
+
+  // NPCs (gold)
+  NPCS.forEach(n => { mmCtx.fillStyle = '#f5c451'; mmCtx.fillRect(toMap(n.pos.x) - 3, toMap(n.pos.z) - 3, 6, 6); });
+  // Crystals (green)
+  crystals.forEach(c => { if (!c.collected) { mmCtx.fillStyle = '#34d399'; mmCtx.fillRect(toMap(c.pos.x) - 2, toMap(c.pos.z) - 2, 4, 4); } });
+  // Enemies (crimson)
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    mmCtx.fillStyle = e.isBoss ? '#ff1f5a' : '#fb7185';
+    const sz = e.isBoss ? 8 : 4;
+    mmCtx.fillRect(toMap(e.pos.x) - sz / 2, toMap(e.pos.z) - sz / 2, sz, sz);
+  });
+  // Player (white arrow dot)
+  mmCtx.fillStyle = '#ffffff';
+  mmCtx.beginPath();
+  mmCtx.arc(toMap(player.pos.x), toMap(player.pos.z), 4, 0, Math.PI * 2);
+  mmCtx.fill();
+}
+
+// =========================================================================
+// 12. GAME LOOP
+// =========================================================================
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  // Rotate crystals & particles
+  particles.rotation.y += dt * 0.03;
+  crystals.forEach(c => { if (!c.collected) c.mesh.rotation.y += dt * 1.8; });
+  NPCS.forEach(n => { n.beacon.rotation.y += dt * 2.2; });
+
+  if (gameStarted && !gameOver) {
+    // Camera Q/E rotate
+    if (keys['q']) player.camYaw += dt * 2.2;
+    if (keys['e'] && !findNearestNpc()) player.camYaw -= dt * 2.2;
+
+    // Movement
+    let ix = 0, iz = 0;
+    if (keys['w'] || keys['arrowup']) iz += 1;
+    if (keys['s'] || keys['arrowdown']) iz -= 1;
+    if (keys['a'] || keys['arrowleft']) ix -= 1;
+    if (keys['d'] || keys['arrowright']) ix += 1;
+
+    if (ix !== 0 || iz !== 0) {
+      const fwd = new THREE.Vector3(-Math.sin(player.camYaw), 0, -Math.cos(player.camYaw));
+      const right = new THREE.Vector3(Math.cos(player.camYaw), 0, -Math.sin(player.camYaw));
+      const move = new THREE.Vector3().addScaledVector(fwd, iz).addScaledVector(right, ix).normalize();
+      player.pos.addScaledVector(move, player.speed * dt);
+      player.yaw = Math.atan2(move.x, move.z);
+    }
+
+    // Jump & Gravity
+    if (keys[' '] && player.grounded) { player.vel.y = 10.5; player.grounded = false; }
+    player.vel.y -= 26 * dt;
+    player.pos.y += player.vel.y * dt;
+    if (player.pos.y <= 0) { player.pos.y = 0; player.vel.y = 0; player.grounded = true; }
+
+    // Boundaries
+    player.pos.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.pos.x));
+    player.pos.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.pos.z));
+    playerMesh.position.copy(player.pos);
+    playerMesh.rotation.y = player.yaw;
+
+    // Cooldowns & Regen
+    ['dashCd','atkCd','s1Cd','s2Cd','s3Cd'].forEach(c => { if (player[c] > 0) player[c] -= dt; });
+    player.en = Math.min(player.maxEn, player.en + (6 + player.skills.patience1.lvl * 4) * dt);
+    if (!player.hatOn) player.popularity = Math.max(0, player.popularity - 2.2 * dt);
+
+    // Curse of Popularity @100%
+    const curseEl = document.getElementById('curse-overlay');
+    if (player.popularity >= 100) {
+      curseEl.classList.remove('hidden');
+      const drain = Math.max(2, 7 - player.skills.humility1.lvl * 1.5);
+      player.hp -= drain * dt;
+    } else {
+      curseEl.classList.add('hidden');
+    }
+
+    // Collect crystals
+    crystals.forEach(c => {
+      if (!c.collected && player.pos.distanceTo(c.pos) < 2.6) {
+        c.collected = true; c.mesh.visible = false;
+        QUESTS.find(q => q.id === 's1').count++;
+        showBanner('💎 Patience Crystal Collected!');
+        AudioSystem.sfx('heal');
+        checkQuests();
+      }
+    });
+
+    // Update projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.life -= dt;
+      p.mesh.position.addScaledVector(p.dir, p.speed * dt);
+      if (p.fromPlayer) {
+        enemies.forEach(en => {
+          if (en.alive && p.mesh.position.distanceTo(en.pos) < (en.isBoss ? 3.2 : 1.8)) {
+            damageEnemy(en, p.dmg);
+            p.life = 0;
+          }
+        });
+      }
+      if (p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); }
+    }
+
+    // Enemy AI
+    const boss = enemies.find(e => e.isBoss && e.alive);
+    document.getElementById('boss-hud').classList.toggle('hidden', !boss || player.pos.distanceTo(boss.pos) > 26);
+    if (boss) {
+      AudioSystem.bossMode = player.pos.distanceTo(boss.pos) < 26;
+      document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.round(boss.hp))} / ${boss.maxHp}`;
+      document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+    }
+
+    enemies.forEach(en => {
+      if (!en.alive) return;
+      const dist = player.pos.distanceTo(en.pos);
+      if (en.hitFlash > 0) {
+        en.hitFlash -= dt;
+        en.body.material.emissiveIntensity = en.hitFlash > 0 ? 1.5 : (en.isBoss ? 0.55 : 0.25);
+      }
+      if (dist < 22 && dist > 2.4 && en.speed > 0) {
+        const dir = player.pos.clone().sub(en.pos).normalize();
+        en.pos.addScaledVector(dir, en.speed * dt);
+        en.mesh.position.copy(en.pos);
+      }
+      en.atkCd -= dt;
+      if (dist < (en.isBoss ? 6.0 : 3.2) && en.atkCd <= 0) {
+        en.atkCd = en.isBoss ? 1.7 : 1.9;
+        const dmg = Math.max(2, en.atk - player.def * 0.35);
+        player.hp -= dmg;
+        spawnFloatingText(player.pos, `-${Math.round(dmg)}`, '#ff2d55');
+        AudioSystem.sfx('hit');
+      }
+    });
+
+    if (player.hp <= 0) { player.hp = 0; endGame(false); }
+
+    // Interact prompt
+    const near = findNearestNpc();
+    document.getElementById('interact-prompt').classList.toggle('hidden', !near);
+    if (near) document.getElementById('interact-prompt').innerHTML = `Press <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold mx-1">E</span> to talk to <strong>${near.name}</strong>`;
+
+    // Update HUD bars
+    document.getElementById('hud-hp-text').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    document.getElementById('hud-hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('hud-en-text').textContent = `${Math.floor(player.en)} / ${player.maxEn}`;
+    document.getElementById('hud-en-bar').style.width = `${(player.en / player.maxEn) * 100}%`;
+    document.getElementById('hud-pop-text').textContent = `${Math.round(player.popularity)}%`;
+    document.getElementById('hud-pop-bar').style.width = `${player.popularity}%`;
+    document.getElementById('hud-level').textContent = `LVL ${player.level}`;
+    document.getElementById('hud-xp').textContent = `${player.xp}/${player.xpNext}`;
+    document.getElementById('hud-tokens').textContent = player.tokens;
+    document.getElementById('hud-sp').textContent = player.sp;
+    document.getElementById('hud-coords').textContent = `${Math.round(player.pos.x)}, ${Math.round(player.pos.z)}`;
+    drawMinimap();
+  }
+
+  // Camera Positioning
+  if (player.cameraMode === 'third') {
+    const cx = player.pos.x + Math.sin(player.camYaw) * player.camDist * Math.cos(player.camPitch);
+    const cy = player.pos.y + 2.4 + Math.sin(player.camPitch) * player.camDist;
+    const cz = player.pos.z + Math.cos(player.camYaw) * player.camDist * Math.cos(player.camPitch);
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(player.pos.x, player.pos.y + 1.8, player.pos.z);
+  } else {
+    camera.position.set(player.pos.x, player.pos.y + 2.45, player.pos.z);
+    camera.lookAt(
+      player.pos.x - Math.sin(player.camYaw) * 10,
+      player.pos.y + 2.45 - Math.sin(player.camPitch - 0.35) * 6,
+      player.pos.z - Math.cos(player.camYaw) * 10
+    );
+  }
+
+  renderer.render(scene, camera);
+}
+
+// =========================================================================
+// 13. START / END / RESIZE
+// =========================================================================
+document.querySelectorAll('.class-card').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedClassKey = btn.dataset.class;
+    document.querySelectorAll('.class-card').forEach(b => b.classList.remove('border-2', 'border-amber-400', 'bg-amber-500/10'));
+    btn.classList.add('border-2', 'border-amber-400', 'bg-amber-500/10');
+  });
+});
+
+document.getElementById('btn-title-codex').onclick = () => { AudioSystem.init(); openModal('codex'); };
+document.getElementById('btn-title-voice-test').onclick = () => {
+  AudioSystem.init();
+  AudioSystem.speak("Welcome to Chapter 48: Mafia Lyndon 2 And The Curse Of Popularity. Learn humility and patience!", 'popularko');
+};
+
+document.getElementById('btn-start-game').onclick = () => {
+  AudioSystem.init();
+  const c = CLASSES[selectedClassKey];
+  player.classKey = selectedClassKey;
+  player.maxHp = c.hp; player.hp = c.hp;
+  player.maxEn = c.en; player.en = c.en;
+  player.atk = c.atk; player.def = c.def; player.speed = c.speed;
+  document.getElementById('hud-portrait').textContent = c.icon;
+  document.getElementById('hud-class-label').innerHTML = `${c.name} • <span id="hud-hat-status" class="text-amber-300">Hat ON</span>`;
+  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  gameStarted = true;
+  checkQuests();
+  AudioSystem.speak("Chapter 48 begins. Speak to the 10-Year Sponsor and remember humility.", 'serkaya');
+};
+
+function endGame(victory) {
+  gameOver = true;
+  document.getElementById('end-screen').classList.remove('hidden');
+  document.getElementById('end-emoji').textContent = victory ? '🏆' : '☠️';
+  document.getElementById('end-title').textContent = victory ? 'Trial of Humility Won!' : 'Cursed by Popularity!';
+  document.getElementById('end-desc').textContent = victory
+    ? 'You defeated God Popularko and proved that humility and patience triumph over the Curse of Popularity.'
+    : 'Too much popularity without patience drained your future. Reflect, stay humble, and try again.';
+  AudioSystem.speak(victory ? 'You have learned the 2nd humility!' : 'You failed to learn patience!', 'popularko');
+}
+
+function restartGame() { location.reload(); }
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.onload = () => { requestAnimationFrame(animate); };
+</script>
+</body>
+</html>
